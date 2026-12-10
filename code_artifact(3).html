@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>БУРМАЛДА ОНЛАЙН — Фейк Слоты & Кликер Арена</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* Clean dark obsidian casino & streamer aesthetic */
+    :root {
+      --bg-obsidian: #0b0c10;
+      --bg-card: #13151c;
+      --bg-card-2: #191c26;
+      --accent-gold: #eab308;
+      --accent-crimson: #ef4444;
+      --accent-lime: #84cc16;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 20% 0%, rgba(234, 179, 8, 0.08), transparent 42%),
+        radial-gradient(circle at 80% 10%, rgba(239, 68, 68, 0.07), transparent 40%);
+      color: #f3f4f6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .clean-panel {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .reel-window {
+      background: linear-gradient(180deg, #08090d 0%, #141720 50%, #08090d 100%);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.85);
+    }
+
+    .payline-bar {
+      background: rgba(234, 179, 8, 0.09);
+      border-top: 1px dashed rgba(234, 179, 8, 0.55);
+      border-bottom: 1px dashed rgba(234, 179, 8, 0.55);
+    }
+
+    @keyframes reelSpinBlur {
+      0% { transform: translateY(-8px); filter: blur(1px); }
+      50% { transform: translateY(8px); filter: blur(2px); }
+      100% { transform: translateY(-8px); filter: blur(1px); }
+    }
+
+    .reel-spinning {
+      animation: reelSpinBlur 0.11s linear infinite;
+    }
+
+    @keyframes landPop {
+      0% { transform: scale(0.9); }
+      65% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    .reel-landed {
+      animation: landPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.95); }
+      20% { opacity: 1; transform: translate(-50%, -14px) scale(1.04); }
+      100% { opacity: 0; transform: translate(-50%, -60px) scale(0.98); }
+    }
+
+    .floating-popup {
+      position: fixed;
+      pointer-events: none;
+      z-index: 95;
+      font-weight: 900;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.85);
+      animation: floatUpFade 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Pullable one-armed bandit lever */
+    .lever-track {
+      background: #171a24;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .lever-arm {
+      transform-origin: bottom center;
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .lever-pulled .lever-arm {
+      transform: rotateX(46deg) translateY(14px);
+    }
+
+    /* Right-side arrow button leading to Clicker Arena overlay */
+    .arena-arrow-btn {
+      background: linear-gradient(160deg, #171a24 0%, #1c1824 100%);
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .arena-arrow-btn:hover {
+      transform: translateX(-2px);
+      border-color: rgba(234, 179, 8, 0.85);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+    }
+
+    .arena-arrow-btn:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+  <!-- Clean Top Toast Message -->
+  <div id="statusToast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%] px-4 py-2.5 rounded-2xl clean-panel border border-amber-400/50 text-xs sm:text-sm font-extrabold text-amber-300 text-center">
+    <span id="statusToastText"></span>
+  </div>
+
+  <!-- Top Bar: Brand, Balance, Artur (+$15 / 60s), SFX Toggle -->
+  <header class="border-b border-white/10 bg-[#0b0c10]/90 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Title & Mellstroy Accent -->
+      <div class="flex items-center gap-2.5">
+        <img
+          data-char="БУРМАЛДА"
+          data-accent="#eab308"
+          src="https://i.pinimg.com/736x/68/86/55/688655a681fcd90c2262a7c54939de35.jpg"
+          alt="Бурмалда"
+          class="w-9 h-9 rounded-xl object-cover border border-amber-400/50 shrink-0"
+        />
+        <div>
+          <h1 class="text-base sm:text-xl font-black tracking-tight uppercase text-white">
+            БУРМАЛДА ОНЛАЙН
+          </h1>
+          <p class="text-[11px] text-zinc-400">Фейк слоты • Виртуальный баланс</p>
+        </div>
+      </div>
+
+      <!-- Balance, Artur Greeting (+$15 / 60s), SFX -->
+      <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+        <!-- Balance Pill -->
+        <div class="px-3 py-1.5 rounded-xl bg-[#13151c] border border-amber-400/35 flex items-center gap-2">
+          <span class="text-[10px] uppercase font-bold text-zinc-400">БАЛАНС</span>
+          <span id="balanceDisplay" class="text-sm sm:text-base font-black text-lime-400 tabular-nums">$1,000</span>
+        </div>
+
+        <!-- Compact Artur Block (+$15 every 60s) -->
+        <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-[#13151c] border border-white/10">
+          <img
+            data-char="АРТУР"
+            data-accent="#eab308"
+            src="https://static.wikia.nocookie.net/mems/images/9/93/%D0%90%D1%80%D1%82%D1%83%D1%80.png/revision/latest/scale-to-width-down/509?cb=20260326132241&path-prefix=ru"
+            alt="Артур"
+            class="w-7 h-7 rounded-lg object-cover border border-amber-400/50 shrink-0"
+          />
+          <button id="greetArturBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:bg-zinc-800 disabled:text-zinc-400 text-slate-950 text-[11px] font-black transition cursor-pointer disabled:cursor-not-allowed whitespace-nowrap">
+            Поздороваться (+$15)
+          </button>
+          <span id="arturCooldownTag" class="text-[11px] font-bold text-zinc-400 tabular-nums w-8 text-center">
+            ГОТ
+          </span>
+        </div>
+
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" type="button" class="px-3 py-2 rounded-xl bg-[#13151c] hover:bg-white/10 border border-white/10 text-xs font-extrabold text-zinc-200 transition cursor-pointer">
+          🔊 SFX
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Centered Slots Layout + Right Arrow Button -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 py-6 sm:py-10">
+    <div class="flex flex-col md:flex-row items-stretch md:items-center justify-center gap-4 sm:gap-5">
+
+      <!-- Centered One-Armed Bandit Slot Machine -->
+      <section id="slotsSection" class="clean-panel rounded-3xl p-4 sm:p-6 flex-1 max-w-2xl mx-auto md:mx-0 w-full">
+        <!-- Top Status Bar: Last Win & Spin Status -->
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <img
+              data-char="Я УЖЕ КРАСНЫЙ"
+              data-accent="#ef4444"
+              src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQE7Rav1vYgDyN6hkU-SiDPAjNKmdsNHP8WVWUi6SKmHw&s=10"
+              alt="Я уже красный"
+              class="w-7 h-7 rounded-lg object-cover border border-red-400/50 shrink-0"
+            />
+            <span id="slotOutcomeBanner" class="text-xs sm:text-sm font-bold text-zinc-200">
+              Готов к спину
+            </span>
+          </div>
+
+          <div class="px-3 py-1 rounded-xl bg-[#0b0c10] border border-white/10 text-xs font-extrabold text-amber-300 tabular-nums shrink-0">
+            Выигрыш: <span id="lastWinDisplay">$0</span>
+          </div>
+        </div>
+
+        <!-- Reels + Side Lever -->
+        <div class="flex items-stretch gap-2.5 sm:gap-3.5">
+          <!-- 3 Reels x 3 Rows -->
+          <div class="reel-window relative flex-1 rounded-2xl p-2.5 sm:p-4 overflow-hidden">
+            <!-- Center Payline -->
+            <div class="payline-bar pointer-events-none absolute inset-x-2 top-1/2 -translate-y-1/2 h-20 sm:h-24 rounded-xl z-10 flex items-center justify-between px-2">
+              <span class="text-amber-400 font-black text-xs sm:text-sm">▶</span>
+              <span class="text-amber-400 font-black text-xs sm:text-sm">◀</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 sm:gap-3.5 relative z-20">
+              <!-- Reel 0 -->
+              <div class="flex flex-col gap-1.5 sm:gap-2">
+                <div id="r0-0" class="h-14 sm:h-16 rounded-xl bg-white/[0.02] flex items-center justify-center opacity-45"></div>
+                <div id="r0-1" class="h-20 sm:h-24 rounded-xl bg-amber-400/[0.05] flex items-center justify-center"></div>
+                <div id="r0-2" class="h-14 sm:h-16 rounded-xl bg-white/[0.02] flex items-center justify-center opacity-45"></div>
+              </div>
+
+              <!-- Reel 1 -->
+              <div class="flex flex-col gap-1.5 sm:gap-2">
+                <div id="r1-0" class="h-14 sm:h-16 rounded-xl bg-white/[0.02] flex items-center justify-center opacity-45"></div>
+                <div id="r1-1" class="h-20 sm:h-24 rounded-xl bg-amber-400/[0.05] flex items-center justify-center"></div>
+                <div id="r1-2" class="h-14 sm:h-16 rounded-xl bg-white/[0.02] flex items-center justify-center opacity-45"></div>
+              </div>
+
+              <!-- Reel 2 -->
+              <div class="flex flex-col gap-1.5 sm:gap-2">
+                <div id="r2-0" class="h-14 sm:h-16 rounded-xl bg-white/[0.02] flex items-center justify-center opacity-45"></div>
+                <div id="r2-1" class="h-20 sm:h-24 rounded-xl bg-amber-400/[0.05] flex items-center justify-center"></div>
+                <div id="r2-2" class="h-14 sm:h-16 rounded-xl bg-white/[0.02] flex items-center justify-center opacity-45"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bandit Lever on the Side -->
+          <button id="leverBtn" type="button" title="Дёрнуть рычаг" class="lever-track w-12 sm:w-14 rounded-2xl flex flex-col items-center justify-between py-3 px-1 cursor-pointer group shrink-0">
+            <span class="text-[9px] font-black uppercase text-red-400">РЫЧАГ</span>
+            <div class="lever-arm flex flex-col items-center my-1">
+              <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-red-400 to-red-700 border border-red-200/50 shadow-md group-hover:scale-105 transition-transform"></div>
+              <div class="w-2 h-14 sm:h-16 bg-gradient-to-b from-zinc-300 to-zinc-600 rounded-full"></div>
+            </div>
+            <span class="text-[9px] font-bold uppercase text-zinc-500">ТЯНИ</span>
+          </button>
+        </div>
+
+        <!-- Bottom Controls: Bet Selector (- / + & Presets) + SPIN Button -->
+        <div class="mt-4 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="betMinusBtn" type="button" class="w-9 h-9 rounded-xl bg-[#0b0c10] hover:bg-white/10 border border-white/10 font-black text-base text-zinc-200 transition cursor-pointer">
+              −
+            </button>
+            <div class="px-3 py-1.5 rounded-xl bg-[#0b0c10] border border-white/10 text-xs font-extrabold text-zinc-300 tabular-nums">
+              Ставка: <span id="betValueDisplay" class="text-amber-300 font-black">$50</span>
+            </div>
+            <button id="betPlusBtn" type="button" class="w-9 h-9 rounded-xl bg-[#0b0c10] hover:bg-white/10 border border-white/10 font-black text-base text-zinc-200 transition cursor-pointer">
+              +
+            </button>
+            <button data-bet="25" type="button" class="bet-preset px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 transition cursor-pointer">$25</button>
+            <button data-bet="100" type="button" class="bet-preset px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 transition cursor-pointer">$100</button>
+          </div>
+
+          <button id="spinBtn" type="button" class="px-7 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-slate-950 font-black text-sm sm:text-base uppercase tracking-wider transition cursor-pointer shrink-0">
+            КРУТИТЬ
+          </button>
+        </div>
+      </section>
+
+      <!-- Right-Side Arrow Button (->) Opening Clicker Arena Modal -->
+      <aside class="md:w-44 shrink-0 flex">
+        <button id="openArenaBtn" type="button" class="arena-arrow-btn w-full rounded-3xl p-4 flex md:flex-col items-center justify-between md:justify-center gap-3 text-left md:text-center cursor-pointer">
+          <img
+            data-char="КЛИКЕР"
+            data-accent="#eab308"
+            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRHqW9uOHZMFX6n-QsHD8Ckv22gfjXhCBvF0YQboTxcy-Zw1-9wRLPo4Vg&s=10"
+            alt="Кликер-арена"
+            class="w-14 h-14 md:w-20 md:h-20 rounded-2xl object-cover border border-amber-400/60 shrink-0"
+          />
+          <div class="flex-1 md:flex-none">
+            <div class="text-xs sm:text-sm font-black uppercase text-white leading-tight">
+              Кликер-арена
+            </div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">
+              Заработать на деп
+            </div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 font-black text-lg flex items-center justify-center shrink-0">
+            →
+          </div>
+        </button>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- CLICKER ARENA MODAL OVERLAY (Hidden by default, opens over slots)     -->
+  <!-- ===================================================================== -->
+  <div id="clickerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-md">
+    <div class="clean-panel rounded-3xl w-full max-w-lg p-5 sm:p-6 relative border border-white/15">
+      <!-- Modal Header & Close Button -->
+      <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <img
+            data-char="Я УЖЕ КРАСНЫЙ"
+            data-accent="#ef4444"
+            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQE7Rav1vYgDyN6hkU-SiDPAjNKmdsNHP8WVWUi6SKmHw&s=10"
+            alt="Я уже красный"
+            class="w-9 h-9 rounded-xl object-cover border border-red-400/50 shrink-0"
+          />
+          <div>
+            <h2 class="text-base sm:text-lg font-black uppercase text-white">Кликер-арена</h2>
+            <p class="text-[11px] text-zinc-400">Фарм баланса для новых спинов</p>
+          </div>
+        </div>
+
+        <button id="closeArenaBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-extrabold text-zinc-200 transition cursor-pointer">
+          ← Назад к слотам ×
+        </button>
+      </div>
+
+      <!-- Current Balance & Per-Click Income -->
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <div class="p-3 rounded-2xl bg-[#0b0c10] border border-white/10">
+          <div class="text-[10px] uppercase font-bold text-zinc-400">Баланс</div>
+          <div id="modalBalanceDisplay" class="text-base sm:text-lg font-black text-lime-400 tabular-nums mt-0.5">$1,000</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-[#0b0c10] border border-white/10">
+          <div class="text-[10px] uppercase font-bold text-zinc-400">За клик</div>
+          <div id="modalClickPowerDisplay" class="text-base sm:text-lg font-black text-amber-300 tabular-nums mt-0.5">+$1</div>
+        </div>
+      </div>
+
+      <!-- Main Click Button with Mellstroy Image -->
+      <div class="my-5 flex flex-col items-center">
+        <button id="bigClickerBtn" type="button" class="w-36 h-36 sm:w-40 sm:h-40 rounded-full p-1 bg-gradient-to-tr from-amber-400 via-red-500 to-amber-300 hover:scale-[1.03] active:scale-95 transition-transform cursor-pointer shadow-xl">
+          <div class="w-full h-full rounded-full bg-[#13151c] flex flex-col items-center justify-center overflow-hidden border border-white/15">
+            <img
+              data-char="МЕЛЛСТРОЙ"
+              data-accent="#eab308"
+              src="https://i.pinimg.com/736x/68/86/55/688655a681fcd90c2262a7c54939de35.jpg"
+              alt="Кликнуть"
+              class="w-20 h-20 rounded-full object-cover border border-amber-400/60 mb-1"
+            />
+            <span class="text-xs font-black uppercase text-white">КЛИК</span>
+            <span id="clickBtnRewardTag" class="text-xs font-black text-lime-400 tabular-nums">+$1</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- 3 Clean Upgrades -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button id="upgClickBtn" type="button" class="p-3 rounded-2xl bg-[#0b0c10] hover:bg-white/[0.06] border border-white/10 text-left transition cursor-pointer">
+          <div class="text-xs font-black text-lime-400">+$2 за клик</div>
+          <div id="upgClickCost" class="text-sm font-black text-white mt-1 tabular-nums">$30</div>
+          <div id="upgClickLvl" class="text-[11px] text-zinc-500 mt-0.5">Ур. 0</div>
+        </button>
+
+        <button id="upgBurstBtn" type="button" class="p-3 rounded-2xl bg-[#0b0c10] hover:bg-white/[0.06] border border-white/10 text-left transition cursor-pointer">
+          <div class="text-xs font-black text-amber-300">+$10 за клик</div>
+          <div id="upgBurstCost" class="text-sm font-black text-white mt-1 tabular-nums">$150</div>
+          <div id="upgBurstLvl" class="text-[11px] text-zinc-500 mt-0.5">Ур. 0</div>
+        </button>
+
+        <button id="upgRefillBtn" type="button" class="p-3 rounded-2xl bg-[#0b0c10] hover:bg-white/[0.06] border border-white/10 text-left transition cursor-pointer">
+          <div class="text-xs font-black text-red-400">+$50 за клик</div>
+          <div id="upgRefillCost" class="text-sm font-black text-white mt-1 tabular-nums">$600</div>
+          <div id="upgRefillLvl" class="text-[11px] text-zinc-500 mt-0.5">Ур. 0</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SAFE SVG DATA-URI FALLBACK FOR ALL IMAGES
+    // =========================================================================
+    function createFallbackPortrait(label, accentHex) {
+      const safeLabel = String(label || 'БУРМАЛДА').slice(0, 14).replace(/[<>&"]/g, '');
+      const color = /^#[0-9a-fA-F]{6}$/.test(accentHex) ? accentHex : '#eab308';
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+          <rect width="220" height="220" rx="24" fill="#13151c" stroke="${color}" stroke-width="6"/>
+          <circle cx="110" cy="84" r="36" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-width="3"/>
+          <path d="M54 166c12-26 32-38 56-38s44 12 56 38" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>
+          <text x="110" y="198" text-anchor="middle" fill="#f3f4f6" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="800">${safeLabel}</text>
+        </svg>
+      `.trim();
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    }
+
+    function attachImageFallback(imgEl) {
+      if (!imgEl) return;
+      const label = imgEl.getAttribute('data-char') || imgEl.alt || 'БУРМАЛДА';
+      const accent = imgEl.getAttribute('data-accent') || '#eab308';
+      imgEl.addEventListener('error', () => {
+        if (imgEl.dataset.fallbackDone) return;
+        imgEl.dataset.fallbackDone = '1';
+        imgEl.src = createFallbackPortrait(label, accent);
+      });
+      if (imgEl.complete && imgEl.naturalWidth === 0) {
+        imgEl.dispatchEvent(new Event('error'));
+      }
+    }
+
+    document.querySelectorAll('img').forEach(attachImageFallback);
+
+    // =========================================================================
+    // 2. WEB AUDIO API HYPE SYNTHESIZER (NO EXTERNAL AUDIO FILES)
+    // =========================================================================
+    const HypeSFX = (() => {
+      let ctx = null;
+
+      function getCtx() {
+        if (!state.soundEnabled) return null;
+        try {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            ctx = new AudioCtx();
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function speakShort(text) {
+        if (!state.soundEnabled) return;
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utt = new SpeechSynthesisUtterance(text);
+            utt.lang = 'ru-RU';
+            utt.rate = 1.15;
+            utt.pitch = 1.1;
+            utt.volume = 0.7;
+            window.speechSynthesis.speak(utt);
+          }
+        } catch (_) {}
+      }
+
+      function spinSweep() {
+        const c = getCtx();
+        if (!c) return;
+        try {
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(620, now + 0.16);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.connect(gain).connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        } catch (_) {}
+      }
+
+      function spinTick(boost = 0) {
+        const c = getCtx();
+        if (!c) return;
+        try {
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(480 + boost, now);
+          osc.frequency.exponentialRampToValueAtTime(210, now + 0.04);
+          gain.gain.setValueAtTime(0.055, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.connect(gain).connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } catch (_) {}
+      }
+
+      function reelStop(idx) {
+        const c = getCtx();
+        if (!c) return;
+        try {
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(155 + idx * 30, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.11);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain).connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } catch (_) {}
+      }
+
+      function winCelebration(jackpot = false) {
+        const c = getCtx();
+        if (!c) return;
+        try {
+          const now = c.currentTime;
+          // Bass boost / sub drop
+          const sub = c.createOscillator();
+          const subGain = c.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(135, now);
+          sub.frequency.exponentialRampToValueAtTime(40, now + 0.42);
+          subGain.gain.setValueAtTime(0.22, now);
+          subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+          sub.connect(subGain).connect(c.destination);
+          sub.start(now);
+          sub.stop(now + 0.45);
+
+          // Hype chord sweep
+          const freqs = jackpot ? [440, 554.37, 659.25, 880, 1108.73] : [440, 554.37, 659.25];
+          freqs.forEach((f, i) => {
+            const t = now + i * 0.05;
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.08, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+            osc.connect(gain).connect(c.destination);
+            osc.start(t);
+            osc.stop(t + 0.34);
+          });
+        } catch (_) {}
+      }
+
+      function clickPop() {
+        const c = getCtx();
+        if (!c) return;
+        try {
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(360, now);
+          osc.frequency.exponentialRampToValueAtTime(820, now + 0.06);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain).connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        } catch (_) {}
+      }
+
+      function upgradeBuy() {
+        const c = getCtx();
+        if (!c) return;
+        try {
+          const now = c.currentTime;
+          [587.33, 783.99, 1046.5].forEach((f, i) => {
+            const t = now + i * 0.055;
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.11, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+            osc.connect(gain).connect(c.destination);
+            osc.start(t);
+            osc.stop(t + 0.19);
+          });
+        } catch (_) {}
+      }
+
+      function arturGreeting() {
+        const c = getCtx();
+        if (c) {
+          try {
+            const now = c.currentTime;
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+              const t = now + i * 0.055;
+              const osc = c.createOscillator();
+              const gain = c.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(f, t);
+              gain.gain.setValueAtTime(0.12, t);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+              osc.connect(gain).connect(c.destination);
+              osc.start(t);
+              osc.stop(t + 0.24);
+            });
+          } catch (_) {}
+        }
+        speakShort('Здарова Артур! Плюс пятнадцать баксов!');
+      }
+
+      function emptyBalanceCue() {
+        const c = getCtx();
+        if (!c) return;
+        try {
+          const now = c.currentTime;
+          [0, 0.13].forEach((offset) => {
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(185, now + offset);
+            osc.frequency.linearRampToValueAtTime(130, now + offset + 0.1);
+            gain.gain.setValueAtTime(0.07, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.11);
+            osc.connect(gain).connect(c.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.12);
+          });
+        } catch (_) {}
+      }
+
+      return {
+        spinSweep,
+        spinTick,
+        reelStop,
+        winCelebration,
+        clickPop,
+        upgradeBuy,
+        arturGreeting,
+        emptyBalanceCue,
+      };
+    })();
+
+    // =========================================================================
+    // 3. STATE & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'burmalda_clean_v2';
+    const ARTUR_COOLDOWN_MS = 60000;
+    const ARTUR_REWARD = 15;
+    const BET_STEPS = [10, 25, 50, 100, 250, 500];
+
+    const DEFAULT_STATE = {
+      balance: 1000,
+      bet: 50,
+      lastWin: 0,
+      soundEnabled: true,
+      clickPower: 1,
+      upgClickLvl: 0,
+      upgClickCost: 30,
+      upgBurstLvl: 0,
+      upgBurstCost: 150,
+      upgRefillLvl: 0,
+      upgRefillCost: 600,
+      arturLastGreet: 0,
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_STATE };
+        return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+      } catch (_) {
+        return { ...DEFAULT_STATE };
+      }
+    }
+
+    const state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 4. REEL SYMBOLS & RENDERING
+    // =========================================================================
+    const SYMBOLS = [
+      {
+        id: 'seven',
+        label: '777',
+        mult3: 20,
+        pairMult: 1.5,
+        renderHtml: (big) => `<span class="${big ? 'text-4xl sm:text-5xl' : 'text-2xl'} font-black text-amber-400">777</span>`,
+      },
+      {
+        id: 'mell',
+        label: 'МЕЛЛСТРОЙ',
+        mult3: 14,
+        pairMult: 1.5,
+        renderHtml: (big) => {
+          const cls = big
+            ? 'w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border-2 border-amber-400/80'
+            : 'w-9 h-9 rounded-lg object-cover border border-white/15';
+          return `<img data-char="МЕЛЛСТРОЙ" data-accent="#eab308" src="https://i.pinimg.com/736x/68/86/55/688655a681fcd90c2262a7c54939de35.jpg" alt="Меллстрой" class="${cls}" />`;
+        },
+      },
+      {
+        id: 'red',
+        label: 'Я УЖЕ КРАСНЫЙ',
+        mult3: 12,
+        pairMult: 1.5,
+        renderHtml: (big) => {
+          const cls = big
+            ? 'w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border-2 border-red-400/80'
+            : 'w-9 h-9 rounded-lg object-cover border border-white/15';
+          return `<img data-char="Я УЖЕ КРАСНЫЙ" data-accent="#ef4444" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQE7Rav1vYgDyN6hkU-SiDPAjNKmdsNHP8WVWUi6SKmHw&s=10" alt="Я уже красный" class="${cls}" />`;
+        },
+      },
+      {
+        id: 'diamond',
+        label: '💎',
+        mult3: 8,
+        pairMult: 1.5,
+        renderHtml: (big) => `<span class="${big ? 'text-4xl sm:text-5xl' : 'text-2xl'}">💎</span>`,
+      },
+      {
+        id: 'cash',
+        label: '💸',
+        mult3: 5,
+        pairMult: 1.5,
+        renderHtml: (big) => `<span class="${big ? 'text-4xl sm:text-5xl' : 'text-2xl'}">💸</span>`,
+      },
+    ];
+
+    const reelIndices = [0, 1, 2];
+    let isSpinning = false;
+
+    function renderReelColumn(col, centerIdx, animateLand = false) {
+      const len = SYMBOLS.length;
+      const topIdx = (centerIdx - 1 + len) % len;
+      const botIdx = (centerIdx + 1) % len;
+
+      const topEl = document.getElementById(`r${col}-0`);
+      const midEl = document.getElementById(`r${col}-1`);
+      const botEl = document.getElementById(`r${col}-2`);
+
+      if (topEl) {
+        topEl.innerHTML = SYMBOLS[topIdx].renderHtml(false);
+        attachImageFallback(topEl.querySelector('img'));
+      }
+      if (midEl) {
+        midEl.innerHTML = SYMBOLS[centerIdx].renderHtml(true);
+        attachImageFallback(midEl.querySelector('img'));
+        if (animateLand) {
+          midEl.classList.remove('reel-landed');
+          void midEl.offsetWidth;
+          midEl.classList.add('reel-landed');
+        }
+      }
+      if (botEl) {
+        botEl.innerHTML = SYMBOLS[botIdx].renderHtml(false);
+        attachImageFallback(botEl.querySelector('img'));
+      }
+    }
+
+    function initReels() {
+      [0, 1, 2].forEach((col) => renderReelColumn(col, reelIndices[col], false));
+    }
+
+    // =========================================================================
+    // 5. HELPERS & UI UPDATE
+    // =========================================================================
+    function formatMoney(v) {
+      return `$${Math.floor(v).toLocaleString('en-US')}`;
+    }
+
+    function spawnPopup(text, x, y, colorClass = 'text-lime-400') {
+      const el = document.createElement('div');
+      el.className = `floating-popup text-lg sm:text-xl ${colorClass}`;
+      el.textContent = text;
+      el.style.left = `${Math.max(50, Math.min(window.innerWidth - 50, x || window.innerWidth / 2))}px`;
+      el.style.top = `${Math.max(70, y || window.innerHeight / 2)}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1080);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('statusToast');
+      const txt = document.getElementById('statusToastText');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 2400);
+    }
+
+    function getArturRemainingSec() {
+      if (!state.arturLastGreet) return 0;
+      const remMs = ARTUR_COOLDOWN_MS - (Date.now() - state.arturLastGreet);
+      return remMs > 0 ? Math.ceil(remMs / 1000) : 0;
+    }
+
+    function updateUI() {
+      const balStr = formatMoney(state.balance);
+      document.getElementById('balanceDisplay').textContent = balStr;
+      document.getElementById('modalBalanceDisplay').textContent = balStr;
+      document.getElementById('lastWinDisplay').textContent = formatMoney(state.lastWin);
+      document.getElementById('betValueDisplay').textContent = formatMoney(state.bet);
+      document.getElementById('soundToggleBtn').textContent = state.soundEnabled ? '🔊 SFX' : '🔇 SFX';
+
+      // Clicker values & upgrades
+      const clickGainStr = `+${formatMoney(state.clickPower)}`;
+      document.getElementById('modalClickPowerDisplay').textContent = clickGainStr;
+      document.getElementById('clickBtnRewardTag').textContent = clickGainStr;
+
+      document.getElementById('upgClickCost').textContent = formatMoney(state.upgClickCost);
+      document.getElementById('upgClickLvl').textContent = `Ур. ${state.upgClickLvl}`;
+      document.getElementById('upgClickBtn').disabled = state.balance < state.upgClickCost;
+      document.getElementById('upgClickBtn').classList.toggle('opacity-50', state.balance < state.upgClickCost);
+
+      document.getElementById('upgBurstCost').textContent = formatMoney(state.upgBurstCost);
+      document.getElementById('upgBurstLvl').textContent = `Ур. ${state.upgBurstLvl}`;
+      document.getElementById('upgBurstBtn').disabled = state.balance < state.upgBurstCost;
+      document.getElementById('upgBurstBtn').classList.toggle('opacity-50', state.balance < state.upgBurstCost);
+
+      document.getElementById('upgRefillCost').textContent = formatMoney(state.upgRefillCost);
+      document.getElementById('upgRefillLvl').textContent = `Ур. ${state.upgRefillLvl}`;
+      document.getElementById('upgRefillBtn').disabled = state.balance < state.upgRefillCost;
+      document.getElementById('upgRefillBtn').classList.toggle('opacity-50', state.balance < state.upgRefillCost);
+
+      // Artur 60s timer
+      const remSec = getArturRemainingSec();
+      const greetBtn = document.getElementById('greetArturBtn');
+      const cdTag = document.getElementById('arturCooldownTag');
+      if (remSec <= 0) {
+        greetBtn.disabled = false;
+        cdTag.textContent = 'ГОТ';
+        cdTag.className = 'text-[11px] font-black text-lime-400 tabular-nums w-8 text-center';
+      } else {
+        greetBtn.disabled = true;
+        cdTag.textContent = `${remSec}с`;
+        cdTag.className = 'text-[11px] font-bold text-amber-300 tabular-nums w-8 text-center';
+      }
+    }
+
+    // =========================================================================
+    // 6. SLOT SPIN & PAYOUT LOGIC
+    // =========================================================================
+    function pickOutcome() {
+      const r = Math.random();
+      if (r < 0.06) return [0, 0, 0]; // Triple 777
+      if (r < 0.14) return [1, 1, 1]; // Triple Mellstroy
+      if (r < 0.22) return [2, 2, 2]; // Triple Red
+      if (r < 0.46) {
+        const s = Math.floor(Math.random() * SYMBOLS.length);
+        return [s, s, (s + 1) % SYMBOLS.length];
+      }
+      const a = Math.floor(Math.random() * SYMBOLS.length);
+      let b = Math.floor(Math.random() * SYMBOLS.length);
+      if (b === a) b = (b + 1) % SYMBOLS.length;
+      let c = Math.floor(Math.random() * SYMBOLS.length);
+      if (c === a || c === b) c = (c + 2) % SYMBOLS.length;
+      return [a, b, c];
+    }
+
+    function calcWin(indices, bet) {
+      const [a, b, c] = indices;
+      if (a === b && b === c) {
+        const sym = SYMBOLS[a];
+        const win = Math.round(bet * sym.mult3);
+        return { win, status: `Три ${sym.label} (x${sym.mult3}) — +${formatMoney(win)}`, jackpot: sym.mult3 >= 12 };
+      }
+      if (a === b || b === c || a === c) {
+        const pairSym = a === b || a === c ? SYMBOLS[a] : SYMBOLS[b];
+        const win = Math.round(bet * pairSym.pairMult);
+        return { win, status: `Пара ${pairSym.label} (x1.5) — +${formatMoney(win)}`, jackpot: false };
+      }
+      return { win: 0, status: 'Мимо — попробуй ещё', jackpot: false };
+    }
+
+    function spinSlots(triggerEl) {
+      if (isSpinning) return;
+
+      const bet = Math.min(state.bet, state.balance);
+      if (state.balance <= 0 || bet <= 0) {
+        HypeSFX.emptyBalanceCue();
+        document.getElementById('slotOutcomeBanner').textContent = 'Нечего депать — открой Кликер-арену справа';
+        showToast('Нечего депать! Жми стрелку → в Кликер-арену');
+        return;
+      }
+
+      isSpinning = true;
+      state.balance -= bet;
+      saveState();
+      updateUI();
+
+      const lever = document.getElementById('leverBtn');
+      if (lever) {
+        lever.classList.add('lever-pulled');
+        setTimeout(() => lever.classList.remove('lever-pulled'), 340);
+      }
+      HypeSFX.spinSweep();
+
+      const banner = document.getElementById('slotOutcomeBanner');
+      banner.textContent = 'Крутим барабаны...';
+
+      const target = pickOutcome();
+      const stopTimes = [600, 980, 1360];
+      const stopped = [false, false, false];
+
+      [0, 1, 2].forEach((col) => {
+        const mid = document.getElementById(`r${col}-1`);
+        if (mid) mid.classList.add('reel-spinning');
+      });
+
+      const timer = setInterval(() => {
+        let active = false;
+        [0, 1, 2].forEach((col) => {
+          if (!stopped[col]) {
+            active = true;
+            reelIndices[col] = (reelIndices[col] + 1) % SYMBOLS.length;
+            renderReelColumn(col, reelIndices[col], false);
+          }
+        });
+        if (active) HypeSFX.spinTick(Math.random() * 120);
+      }, 75);
+
+      stopTimes.forEach((ms, col) => {
+        setTimeout(() => {
+          stopped[col] = true;
+          reelIndices[col] = target[col];
+          const mid = document.getElementById(`r${col}-1`);
+          if (mid) mid.classList.remove('reel-spinning');
+          renderReelColumn(col, reelIndices[col], true);
+          HypeSFX.reelStop(col);
+
+          if (col === 2) {
+            clearInterval(timer);
+            const res = calcWin(target, bet);
+            state.lastWin = res.win;
+            if (res.win > 0) {
+              state.balance += res.win;
+              HypeSFX.winCelebration(res.jackpot);
+              const rect = (triggerEl || document.getElementById('spinBtn')).getBoundingClientRect();
+              spawnPopup(`+${formatMoney(res.win)}`, rect.left + rect.width / 2, rect.top, 'text-lime-400');
+            }
+            banner.textContent = res.status;
+            saveState();
+            updateUI();
+            isSpinning = false;
+          }
+        }, ms);
+      });
+    }
+
+    // =========================================================================
+    // 7. CLICKER OVERLAY, ARTUR & CONTROLS
+    // =========================================================================
+    function openClickerModal() {
+      HypeSFX.clickPop();
+      const modal = document.getElementById('clickerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      updateUI();
+    }
+
+    function closeClickerModal() {
+      HypeSFX.clickPop();
+      const modal = document.getElementById('clickerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('openArenaBtn').addEventListener('click', openClickerModal);
+    document.getElementById('closeArenaBtn').addEventListener('click', closeClickerModal);
+    document.getElementById('clickerModal').addEventListener('click', (e) => {
+      if (e.target.id === 'clickerModal') closeClickerModal();
+    });
+
+    document.getElementById('spinBtn').addEventListener('click', (e) => spinSlots(e.currentTarget));
+    document.getElementById('leverBtn').addEventListener('click', (e) => spinSlots(e.currentTarget));
+
+    document.getElementById('betMinusBtn').addEventListener('click', () => {
+      const idx = BET_STEPS.indexOf(state.bet);
+      state.bet = idx > 0 ? BET_STEPS[idx - 1] : BET_STEPS[0];
+      HypeSFX.clickPop();
+      saveState();
+      updateUI();
+    });
+
+    document.getElementById('betPlusBtn').addEventListener('click', () => {
+      const idx = BET_STEPS.indexOf(state.bet);
+      state.bet = idx >= 0 && idx < BET_STEPS.length - 1 ? BET_STEPS[idx + 1] : BET_STEPS[BET_STEPS.length - 1];
+      HypeSFX.clickPop();
+      saveState();
+      updateUI();
+    });
+
+    document.querySelectorAll('.bet-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.bet = Number(btn.dataset.bet) || 50;
+        HypeSFX.clickPop();
+        saveState();
+        updateUI();
+      });
+    });
+
+    document.getElementById('bigClickerBtn').addEventListener('click', (e) => {
+      state.balance += state.clickPower;
+      HypeSFX.clickPop();
+      spawnPopup(`+${formatMoney(state.clickPower)}`, e.clientX, e.clientY, 'text-lime-400');
+      saveState();
+      updateUI();
+    });
+
+    document.getElementById('upgClickBtn').addEventListener('click', () => {
+      if (state.balance < state.upgClickCost) return;
+      state.balance -= state.upgClickCost;
+      state.clickPower += 2;
+      state.upgClickLvl += 1;
+      state.upgClickCost = Math.round(state.upgClickCost * 1.45);
+      HypeSFX.upgradeBuy();
+      saveState();
+      updateUI();
+    });
+
+    document.getElementById('upgBurstBtn').addEventListener('click', () => {
+      if (state.balance < state.upgBurstCost) return;
+      state.balance -= state.upgBurstCost;
+      state.clickPower += 10;
+      state.upgBurstLvl += 1;
+      state.upgBurstCost = Math.round(state.upgBurstCost * 1.5);
+      HypeSFX.upgradeBuy();
+      saveState();
+      updateUI();
+    });
+
+    document.getElementById('upgRefillBtn').addEventListener('click', () => {
+      if (state.balance < state.upgRefillCost) return;
+      state.balance -= state.upgRefillCost;
+      state.clickPower += 50;
+      state.upgRefillLvl += 1;
+      state.upgRefillCost = Math.round(state.upgRefillCost * 1.55);
+      HypeSFX.upgradeBuy();
+      saveState();
+      updateUI();
+    });
+
+    document.getElementById('greetArturBtn').addEventListener('click', (e) => {
+      if (getArturRemainingSec() > 0) return;
+      state.arturLastGreet = Date.now();
+      state.balance += ARTUR_REWARD;
+      HypeSFX.arturGreeting();
+      const rect = e.currentTarget.getBoundingClientRect();
+      spawnPopup(`+$${ARTUR_REWARD} Артур`, rect.left + rect.width / 2, rect.bottom + 8, 'text-amber-300');
+      showToast('Поздоровался с Артуром! +$15');
+      saveState();
+      updateUI();
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateUI();
+      if (state.soundEnabled) HypeSFX.clickPop();
+    });
+
+    setInterval(updateUI, 1000);
+
+    initReels();
+    updateUI();
+  </script>
+</body>
+</html>
